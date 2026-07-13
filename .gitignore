@@ -1,0 +1,7 @@
+.api-config.local.json
+public/api-config.local.json
+node_modules/
+dist/
+*.log
+.DS_Store
+Thumbs.db
