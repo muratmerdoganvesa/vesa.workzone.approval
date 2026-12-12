@@ -43,20 +43,25 @@ export function ApprovalShell({ route, children }: ApprovalShellProps) {
     <div className="apr-app">
       <header className="apr-header">
         <div className="apr-header__brand">
-          <Icon name="approvals" size={20} />
-          {t('app.title')}
+          <div className="apr-header__logo" aria-hidden>
+            <Icon name="approvals" size={18} />
+          </div>
+          <div className="apr-header__titles">
+            <div className="apr-header__title">{t('app.title')}</div>
+            <div className="apr-header__subtitle">{t('app.subtitle')}</div>
+          </div>
         </div>
-        <nav className="apr-kpi-row" aria-label={t('app.title')}>
+        <nav className="apr-header__nav" aria-label={t('app.title')}>
           {NAV_ENTRIES.map((entry) => (
             <button
               key={entry.route}
               ref={route === entry.route ? activeNavRef : undefined}
               type="button"
-              className={`apr-btn apr-btn--ghost${route === entry.route ? ' is-active' : ''}`}
+              className={`apr-nav-btn${route === entry.route ? ' is-active' : ''}`}
               onClick={() => navigate(entry)}
               aria-current={route === entry.route ? 'page' : undefined}
             >
-              <Icon name={entry.icon} size={16} />
+              <Icon name={entry.icon} size={15} />
               {t(entry.labelKey)}
             </button>
           ))}
