@@ -12,7 +12,20 @@ export type IconName =
   | 'workflow'
   | 'chevronLeft'
   | 'chevronRight'
-  | 'approvals';
+  | 'approvals'
+  | 'refresh'
+  | 'filter'
+  | 'building'
+  | 'hash'
+  | 'layers'
+  | 'calendar'
+  | 'shield'
+  | 'send'
+  | 'ticket'
+  | 'leave'
+  | 'performance'
+  | 'form'
+  | 'effort';
 
 const PATHS: Record<IconName, ReactElement> = {
   inbox: (
@@ -70,6 +83,80 @@ const PATHS: Record<IconName, ReactElement> = {
       <path d="M9 11l3 3 8-8" />
       <path d="M4 20h16" />
       <path d="M6 4h8l2 2v6" />
+    </>
+  ),
+  refresh: (
+    <>
+      <path d="M21 12a9 9 0 1 1-2.6-6.3" />
+      <path d="M21 3v6h-6" />
+    </>
+  ),
+  filter: (
+    <>
+      <path d="M4 5h16l-6 7v5l-4 2v-7L4 5Z" />
+    </>
+  ),
+  building: (
+    <>
+      <path d="M4 20h16" />
+      <path d="M6 20V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v14" />
+      <path d="M9 9h1M14 9h1M9 13h1M14 13h1M9 17h1M14 17h1" />
+    </>
+  ),
+  hash: <path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18" />,
+  layers: (
+    <>
+      <path d="m12 3 9 5-9 5-9-5 9-5Z" />
+      <path d="m3 12 9 5 9-5" />
+      <path d="m3 17 9 5 9-5" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M3 10h18M8 3v4M16 3v4" />
+    </>
+  ),
+  shield: (
+    <>
+      <path d="M12 3 5 6v5c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6l-7-3Z" />
+      <path d="m9 12 2 2 4-4" />
+    </>
+  ),
+  send: (
+    <>
+      <path d="M5 12 20 5l-6 14-2-6-7-1Z" />
+    </>
+  ),
+  ticket: (
+    <>
+      <path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V8Z" />
+      <path d="M10 8v8" />
+    </>
+  ),
+  leave: (
+    <>
+      <path d="M8 4h8v4H8V4Z" />
+      <path d="M6 8h12v12H6V8Z" />
+      <path d="M9 12h6M9 16h4" />
+    </>
+  ),
+  performance: (
+    <>
+      <path d="M4 19h16" />
+      <path d="M7 16V10M12 16V6M17 16v-3" />
+    </>
+  ),
+  form: (
+    <>
+      <path d="M7 4h10a2 2 0 0 1 2 2v14l-3-2-3 2-3-2-3 2V6a2 2 0 0 1 2-2Z" />
+      <path d="M9 9h6M9 13h6M9 17h3" />
+    </>
+  ),
+  effort: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3.5 2" />
     </>
   ),
 };

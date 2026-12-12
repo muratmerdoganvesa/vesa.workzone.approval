@@ -56,6 +56,12 @@ export interface ApproveItemsDto {
   updatedDate?: string;
   uniqNumber?: number;
   workFlowHead?: WorkFlowHeadDto;
+  /** Support talep başlığı — Support Server ApproveItems DTO */
+  ticketTitle?: string | null;
+  ticketNumber?: number | null;
+  isMsp?: boolean | null;
+  mspClientId?: string | null;
+  customerRefName?: string | null;
 }
 
 export interface ApproveHeadInfo {

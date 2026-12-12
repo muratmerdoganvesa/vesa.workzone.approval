@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Icon } from './Icon';
 import { DetailRow, EmptyState, getApproverStatusTone, Spinner } from './ui';
 import { formatDateTime, t } from '../i18n';
+import { resolveApprovalMeta } from '../lib/approvalTypes';
 import { ApproverStatus, type ApproveItemsDto, type WorkFlowItemDtoWithApproveItems } from '../services/types';
 import { fetchApprovalHistory } from '../services/approvalService';
 
@@ -108,20 +109,11 @@ function getWorkflowHead(item: ApproveItemsDto) {
 }
 
 export function getItemTitle(item: ApproveItemsDto): string {
-  const head = getWorkflowHead(item);
-  const processName =
-    head?.workFlowDefination?.workflowName ??
-    head?.workflowName ??
-    item.workFlowItem?.nodeName ??
-    '—';
-  const info = head?.workFlowInfo?.trim();
-  if (info) return info.length > 80 ? `${info.slice(0, 80)}…` : info;
-  return processName;
+  return resolveApprovalMeta(item).displayTitle;
 }
 
 export function getItemProcessName(item: ApproveItemsDto): string {
-  const head = getWorkflowHead(item);
-  return head?.workFlowDefination?.workflowName ?? head?.workflowName ?? '—';
+  return resolveApprovalMeta(item).processName;
 }
 
 export function getWorkflowHeadId(item: ApproveItemsDto): string | undefined {
