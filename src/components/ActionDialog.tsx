@@ -3,18 +3,19 @@ import { Icon } from './Icon';
 import { formatDateTime, t } from '../i18n';
 import {
   getInitials,
+  getWaitingDays,
   getWaitingDaysToneClass,
-  resolveApprovalMeta,
-} from '../lib/approvalTypes';
-import type { ApproveItemsDto } from '../services/types';
+  isMsp,
+  truncate,
+} from '../lib/taskFormat';
+import type { ApprovalTask } from '../services/types';
 
 export type ActionMode = 'approve' | 'reject';
 
 interface ActionDialogProps {
   open: boolean;
   mode: ActionMode;
-  item?: ApproveItemsDto | null;
-  showManDay?: boolean;
+  item?: ApprovalTask | null;
   loading?: boolean;
   onClose: () => void;
   onConfirm: (note: string, manDay?: number) => void;
@@ -24,7 +25,6 @@ export const ActionDialog = ({
   open,
   mode,
   item,
-  showManDay,
   loading,
   onClose,
   onConfirm,
@@ -42,16 +42,14 @@ export const ActionDialog = ({
   if (!open) return null;
 
   const isApprove = mode === 'approve';
-  const meta = item ? resolveApprovalMeta(item) : null;
-  const head = item?.workFlowItem?.workflowHead ?? item?.workFlowHead;
-  const uniqNumber = head?.uniqNumber ?? item?.uniqNumber;
-  const requester = head?.createUser?.trim() || '—';
-  const customerRefName = item?.customerRefName?.trim() || '';
-  const mspClientId = item?.mspClientId?.trim() || '';
-  const isMsp = item?.isMsp === true;
+  const waitingDays = getWaitingDays(item?.createdAt);
+  const requester = item?.requester || '—';
+  const company = item?.company || '';
+  const mspClientId = item?.attributes.mspClientId || '';
+  const msp = item ? isMsp(item.attributes) : false;
   const title = isApprove ? t('dialog.approveTitle') : t('dialog.rejectTitle');
   const confirmClass = isApprove ? 'apr-btn--success' : 'apr-btn--danger';
-  const shouldShowManDay = Boolean(showManDay ?? meta?.config.supportsManDay) && isApprove;
+  const shouldShowManDay = Boolean(item?.inputs.includes('manDay')) && isApprove;
 
   const handleConfirm = () => {
     const parsed = manDay.trim() === '' ? undefined : Number(manDay);
@@ -89,10 +87,10 @@ export const ActionDialog = ({
           <div className="apr-dialog__header-text">
             <div className="apr-dialog__title-row">
               <h2 id="apr-action-dialog-title">{title}</h2>
-              {meta && (
-                <span className={`apr-kind-badge ${meta.config.toneClass}`}>
+              {item?.type && (
+                <span className="apr-kind-badge apr-kind--generic">
                   <span className="apr-kind-badge__dot" aria-hidden />
-                  {t(meta.config.labelKey)}
+                  {item.type}
                 </span>
               )}
             </div>
@@ -103,34 +101,26 @@ export const ActionDialog = ({
         </div>
 
         <div className="apr-dialog__body">
-          {item && meta && (
+          {item && (
             <div className="apr-dialog__context">
               <div className="apr-dialog__context-top">
                 <div className="apr-dialog__chips">
-                  {uniqNumber != null && (
-                    <span className="apr-mono-chip">#{uniqNumber}</span>
-                  )}
-                  {meta.hasTicket && (
-                    <span className="apr-mono-chip apr-mono-chip--muted">
-                      <Icon name="hash" size={11} />
-                      {item.ticketNumber}
-                    </span>
-                  )}
-                  {meta.stepName && <span className="apr-soft-chip">{meta.stepName}</span>}
+                  {item.referenceNo && <span className="apr-mono-chip">#{item.referenceNo}</span>}
+                  {item.step && <span className="apr-soft-chip">{item.step}</span>}
                 </div>
-                {meta.waitingDays !== null && (
-                  <span className={`apr-wait-badge ${getWaitingDaysToneClass(meta.waitingDays)}`}>
+                {waitingDays !== null && (
+                  <span className={`apr-wait-badge ${getWaitingDaysToneClass(waitingDays)}`}>
                     <Icon name="clock" size={11} />
-                    {meta.waitingDays === 0
+                    {waitingDays === 0
                       ? t('common.today')
-                      : t('common.daysWaiting', { days: meta.waitingDays })}
+                      : t('common.daysWaiting', { days: waitingDays })}
                   </span>
                 )}
               </div>
 
-              <p className="apr-dialog__context-title">{meta.displayTitle}</p>
-              {meta.detailText !== '—' && (
-                <p className="apr-dialog__context-detail">{meta.detailText}</p>
+              <p className="apr-dialog__context-title">{truncate(item.title)}</p>
+              {item.description && (
+                <p className="apr-dialog__context-detail">{item.description}</p>
               )}
 
               <div className="apr-dialog__context-meta">
@@ -140,25 +130,25 @@ export const ActionDialog = ({
                   </span>
                   {requester}
                 </span>
-                {customerRefName && (
+                {company && (
                   <span>
                     <Icon name="building" size={13} />
-                    {customerRefName}
+                    {company}
                   </span>
                 )}
                 <span>
                   <Icon name="calendar" size={13} />
-                  {formatDateTime(item.createdDate)}
+                  {formatDateTime(item.createdAt ?? undefined)}
                 </span>
               </div>
             </div>
           )}
 
-          {isMsp && (
+          {msp && (
             <div className="apr-msp-banner" role="status">
               <Icon name="shield" size={15} />
               <strong>{t('dialog.mspBanner')}:</strong>
-              {customerRefName && <span>{customerRefName}</span>}
+              {company && <span>{company}</span>}
               {mspClientId && <code>Client ID: {mspClientId}</code>}
             </div>
           )}

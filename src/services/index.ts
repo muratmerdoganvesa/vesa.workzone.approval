@@ -1,12 +1,9 @@
 export { configureApiClient, getApiClient } from './apiClient';
 export {
-  continueWorkflow,
-  fetchApprovalHeadInfo,
-  fetchApprovalHistory,
-  fetchApprovals,
-  fetchOpenDetailUrl,
-  fetchPendingCount,
-  fetchTicketId,
-  fetchWorkflowDefinitions,
+  decideTask,
+  fetchHistory,
+  fetchProviders,
+  fetchSourceUrl,
+  fetchTasks,
 } from './approvalService';
 export * from './types';

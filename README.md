@@ -2,7 +2,7 @@
 
 WorkZone platformu için şirket içi onay süreçleri micro frontend modülü.
 
-Support, izin, performans, efor, form ve diğer WorkZone süreçlerinden gelen onay kayıtlarını tek kurumsal ekranda toplar. Veri kaynağı Support Server API’dir (`ApproveItems`, `WorkFlow`).
+Support, izin, performans, efor, form ve diğer WorkZone süreçlerinden gelen onay kayıtlarını tek kurumsal ekranda toplar. Onay ekranı yalnız Backbone `/api/approvals` API’sini çağırır (adres: `public/api-config.json`). Her uygulama orada bir **sağlayıcı** olarak kayıtlıdır; Support hazır gelir. Sağlayıcı ekleme ve JSON eşleme: `vesa.backbone/src/Modules/Approvals/README.md`.
 
 ## Geliştirme
 
@@ -16,11 +16,11 @@ Port: **8084** — Shell `modules-remote.json` içinde `approval` kaydı ile eş
 ## Özellikler
 
 - Durum sekmeleri: bekleyen / onaylanan / reddedilen / gönderilen
-- Süreç tipi çipleri: Talep, MSP, Efor, İzin, Performans, Form, Diğer
-- Filtreler: süreç tanımı, müşteri, talep no, hızlı arama
-- Sol panel: süreç rozetli onay listesi, bekleme süresi, MSP / müşteri bilgisi
-- Sağ panel: süreçe özel detay, kaynak modül bağlantısı, onay geçmişi, onay/red
-- Support Server API: `ApproveItems`, `WorkFlow/Contiune`, `WorkFlowItem`, `WorkFlowDefination`
+- Kaynak filtresi ve sağlayıcının bildirdiği süreç tipi çipleri
+- Filtreler: müşteri, talep no, hızlı arama
+- Sol panel: onay listesi, bekleme süresi, MSP / müşteri bilgisi
+- Sağ panel: detay, kaynak uygulama bağlantısı, onay geçmişi, onay/red
+- Yanıt vermeyen kaynak ekranda bildirilir; diğerleri listelenmeye devam eder
 
 ## Route
 

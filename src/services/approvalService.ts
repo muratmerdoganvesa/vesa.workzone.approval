@@ -1,78 +1,68 @@
 import { getApiClient } from './apiClient';
 import type {
-  ApproveHeadInfo,
-  ApproveItemsDtoResult,
-  ApproverStatus,
-  WorkFlowContiuneApiDto,
-  WorkFlowDefinationListDto,
-  WorkFlowItemDtoWithApproveItems,
+  ApprovalHistoryStep,
+  ApprovalStatus,
+  ApprovalTask,
+  ApprovalTaskPage,
+  ProviderSummary,
 } from './types';
 
-export async function fetchApprovalHeadInfo(): Promise<ApproveHeadInfo> {
-  return getApiClient().get<ApproveHeadInfo>('/api/ApproveItems/All');
+const BASE = '/api/approvals';
+
+export interface FetchTasksOptions {
+  provider?: string;
+  company?: string;
+  referenceNo?: string;
+  skip?: number;
+  top?: number;
 }
 
-export interface FetchApprovalsOptions {
-  workFlowDefinationId?: string;
-  createUser?: string;
-  customer?: string;
-  ticketNumber?: string;
-}
-
-export async function fetchApprovals(
-  status: ApproverStatus,
-  skip = 0,
-  top = 50,
-  workFlowDefinationIdOrOptions: string | FetchApprovalsOptions = '',
-  createUser = '',
-): Promise<ApproveItemsDtoResult> {
-  const options: FetchApprovalsOptions =
-    typeof workFlowDefinationIdOrOptions === 'string'
-      ? { workFlowDefinationId: workFlowDefinationIdOrOptions, createUser }
-      : workFlowDefinationIdOrOptions;
-
+export function fetchTasks(
+  status: ApprovalStatus,
+  options: FetchTasksOptions = {},
+): Promise<ApprovalTaskPage> {
   const params = new URLSearchParams({
-    type: String(status),
-    skip: String(skip),
-    top: String(top),
-    WorkFlowDefinationId: options.workFlowDefinationId ?? '',
-    createUser: options.createUser ?? '',
+    status,
+    skip: String(options.skip ?? 0),
+    top: String(options.top ?? 50),
   });
+  if (options.provider) params.set('provider', options.provider);
+  if (options.company?.trim()) params.set('company', options.company.trim());
+  if (options.referenceNo?.trim()) params.set('referenceNo', options.referenceNo.trim());
 
-  if (options.customer?.trim()) {
-    params.set('customer', options.customer.trim());
-  }
-  if (options.ticketNumber?.trim()) {
-    params.set('ticketNumber', options.ticketNumber.trim());
-  }
-
-  return getApiClient().get<ApproveItemsDtoResult>(`/api/ApproveItems/GetApproves?${params}`);
+  return getApiClient().get<ApprovalTaskPage>(`${BASE}/tasks?${params}`);
 }
 
-export async function fetchWorkflowDefinitions(): Promise<WorkFlowDefinationListDto[]> {
-  return getApiClient().get<WorkFlowDefinationListDto[]>('/api/WorkFlowDefination');
+export function fetchProviders(): Promise<ProviderSummary[]> {
+  return getApiClient().get<ProviderSummary[]>(`${BASE}/providers`);
 }
 
-export async function continueWorkflow(dto: WorkFlowContiuneApiDto): Promise<void> {
-  await getApiClient().post('/api/WorkFlow/Contiune', dto);
+function taskPath(task: ApprovalTask): string {
+  return `${BASE}/tasks/${encodeURIComponent(task.provider)}/${encodeURIComponent(task.id)}`;
 }
 
-export async function fetchApprovalHistory(workFlowHeadId: string): Promise<WorkFlowItemDtoWithApproveItems[]> {
-  return getApiClient().get<WorkFlowItemDtoWithApproveItems[]>(
-    `/api/WorkFlowItem/GetApproveItems/${workFlowHeadId}`,
+function readQuery(task: ApprovalTask): string {
+  const params = new URLSearchParams({ status: task.status });
+  Object.entries(task.context).forEach(([name, value]) => params.set(`ctx.${name}`, value));
+  return params.toString();
+}
+
+export function decideTask(
+  task: ApprovalTask,
+  decision: 'approve' | 'reject',
+  note: string,
+  input: Record<string, string>,
+): Promise<void> {
+  return getApiClient().post<void>(`${taskPath(task)}/decision`, { decision, note, input });
+}
+
+export function fetchHistory(task: ApprovalTask): Promise<ApprovalHistoryStep[]> {
+  return getApiClient().get<ApprovalHistoryStep[]>(`${taskPath(task)}/history?${readQuery(task)}`);
+}
+
+export async function fetchSourceUrl(task: ApprovalTask): Promise<string | null> {
+  const result = await getApiClient().get<{ url?: string | null }>(
+    `${taskPath(task)}/link?${readQuery(task)}`,
   );
-}
-
-export async function fetchTicketId(workflowHeadId: string): Promise<string> {
-  const params = new URLSearchParams({ workflowHeadId });
-  return getApiClient().get<string>(`/api/ApproveItems/GetTicketId?${params}`);
-}
-
-export async function fetchOpenDetailUrl(workFlowId: string): Promise<string> {
-  const params = new URLSearchParams({ workFlowId });
-  return getApiClient().get<string>(`/api/ApproveItems/GetOpenDetail?${params}`);
-}
-
-export async function fetchPendingCount(): Promise<number> {
-  return getApiClient().get<number>('/api/ApproveItems/GetPendingCount');
+  return result.url ?? task.detailUrl ?? null;
 }

@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { ApproverStatus } from '../services/types';
+import type { ApprovalStatus } from '../services/types';
 import { t } from '../i18n';
 
 export interface ToneColors {
@@ -7,30 +7,24 @@ export interface ToneColors {
   bg: string;
 }
 
-const STATUS_TONES: Record<ApproverStatus, ToneColors> = {
-  [ApproverStatus.Pending]: { fg: 'var(--apr-orange)', bg: 'var(--apr-orange-soft)' },
-  [ApproverStatus.Approve]: { fg: 'var(--apr-green)', bg: 'var(--apr-green-soft)' },
-  [ApproverStatus.Reject]: { fg: 'var(--apr-red)', bg: 'var(--apr-red-soft)' },
-  [ApproverStatus.Send]: { fg: 'var(--apr-blue)', bg: 'var(--apr-blue-soft)' },
+const STATUS_TONES: Record<ApprovalStatus, ToneColors> = {
+  pending: { fg: 'var(--apr-orange)', bg: 'var(--apr-orange-soft)' },
+  approved: { fg: 'var(--apr-green)', bg: 'var(--apr-green-soft)' },
+  rejected: { fg: 'var(--apr-red)', bg: 'var(--apr-red-soft)' },
+  sent: { fg: 'var(--apr-blue)', bg: 'var(--apr-blue-soft)' },
 };
 
-export function getApproverStatusTone(status: ApproverStatus): ToneColors {
-  return STATUS_TONES[status] ?? { fg: 'var(--apr-text-soft)', bg: 'var(--apr-surface-hover)' };
+export function getStatusTone(status: string): ToneColors {
+  return (
+    STATUS_TONES[status as ApprovalStatus] ?? {
+      fg: 'var(--apr-text-soft)',
+      bg: 'var(--apr-surface-hover)',
+    }
+  );
 }
 
-export function getApproverStatusLabel(status: ApproverStatus): string {
-  switch (status) {
-    case ApproverStatus.Pending:
-      return t('status.pending');
-    case ApproverStatus.Approve:
-      return t('status.approved');
-    case ApproverStatus.Reject:
-      return t('status.rejected');
-    case ApproverStatus.Send:
-      return t('status.sent');
-    default:
-      return '—';
-  }
+export function getStatusLabel(status: string): string {
+  return status in STATUS_TONES ? t(`status.${status}`) : status;
 }
 
 export function Tag({ tone, children }: { tone: ToneColors; children: ReactNode }) {
@@ -41,8 +35,8 @@ export function Tag({ tone, children }: { tone: ToneColors; children: ReactNode 
   );
 }
 
-export function StatusTag({ status }: { status: ApproverStatus }) {
-  return <Tag tone={getApproverStatusTone(status)}>{getApproverStatusLabel(status)}</Tag>;
+export function StatusTag({ status }: { status: string }) {
+  return <Tag tone={getStatusTone(status)}>{getStatusLabel(status)}</Tag>;
 }
 
 export function Spinner() {

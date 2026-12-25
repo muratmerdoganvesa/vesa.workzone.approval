@@ -34,9 +34,9 @@ export function App() {
     async function bootstrap(language: string, theme: ApprovalTheme) {
       try {
         const cfg = await loadApiConfig();
-        configureApiClient(cfg.baseUrl);
+        configureApiClient(cfg.backboneUrl);
       } catch {
-        configureApiClient('');
+        configureApiClient('https://vesacons-backbone.azurewebsites.net');
       }
 
       if (cancelled) return;
