@@ -1,9 +1,9 @@
 export interface ApiConfig {
-  baseUrl: string;
+  backboneUrl: string;
 }
 
 const DEFAULT_CONFIG: ApiConfig = {
-  baseUrl: '',
+  backboneUrl: 'https://vesacons-backbone.azurewebsites.net',
 };
 
 let cached: ApiConfig | null = null;
@@ -19,8 +19,8 @@ async function fetchJson(path: string): Promise<ApiConfig | null> {
     const response = await fetch(path, { cache: 'no-store' });
     if (!response.ok) return null;
     const data = (await response.json()) as Partial<ApiConfig>;
-    if (typeof data.baseUrl === 'string') {
-      return { baseUrl: data.baseUrl.replace(/\/$/, '') };
+    if (typeof data.backboneUrl === 'string' && data.backboneUrl) {
+      return { backboneUrl: data.backboneUrl.replace(/\/$/, '') };
     }
   } catch {
     // local override yok

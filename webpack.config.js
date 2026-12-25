@@ -64,14 +64,6 @@ module.exports = {
       'Access-Control-Allow-Origin': '*',
       'Content-Security-Policy': `frame-ancestors ${frameAncestors}`,
     },
-    proxy: [
-      {
-        context: ['/api'],
-        target: 'https://api.vesa-tech.com',
-        changeOrigin: true,
-        secure: true,
-      },
-    ],
   },
   devtool: 'source-map',
 };
