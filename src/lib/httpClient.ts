@@ -64,5 +64,8 @@ export function createHttpClient(options: HttpClientOptions) {
         method: 'POST',
         body: body !== undefined ? JSON.stringify(body) : undefined,
       }),
+    put: <T>(path: string, body: unknown, init?: ApiRequestInit) =>
+      request<T>(path, { ...init, method: 'PUT', body: JSON.stringify(body) }),
+    del: <T>(path: string, init?: ApiRequestInit) => request<T>(path, { ...init, method: 'DELETE' }),
   };
 }

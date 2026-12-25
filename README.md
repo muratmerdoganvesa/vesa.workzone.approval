@@ -21,6 +21,10 @@ Port: **8084** — Shell `modules-remote.json` içinde `approval` kaydı ile eş
 - Telefonda liste ve detay ayrı ekran olarak açılır
 - Yanıt vermeyen kaynak ekranda bildirilir; diğerleri listelenmeye devam eder
 
+## Sağlayıcı yönetimi
+
+`#/approval/providers` — yalnız `Approvals:AdminEmails` kullanıcıları (üst çubuktaki katman simgesi). Sağlayıcı ekleme, JSON eşleme ve örnek yanıtla deneme.
+
 ## Route
 
 - Shell: `/approval`
