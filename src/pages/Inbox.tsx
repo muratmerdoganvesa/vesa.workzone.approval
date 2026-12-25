@@ -2,14 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActionDialog, type ActionMode } from '../components/ActionDialog';
 import { ApprovalHistory } from '../components/ApprovalHistory';
 import { Icon, type IconName } from '../components/Icon';
-import { DetailRow, EmptyState, Spinner, StatusTag } from '../components/ui';
+import { EmptyState, Spinner, StatusTag } from '../components/ui';
 import { formatDateTime, t } from '../i18n';
 import {
   getInitials,
   getWaitingDays,
-  getWaitingDaysToneClass,
   isMsp,
-  truncate,
 } from '../lib/taskFormat';
 import { showAlert } from '../luigi';
 import { decideTask, fetchProviders, fetchSourceUrl, fetchTasks } from '../services/approvalService';
@@ -52,6 +50,8 @@ export function Inbox() {
   const [results, setResults] = useState<ProviderResult[]>([]);
   const [counts, setCounts] = useState<Partial<Record<ApprovalStatus, number>>>({});
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
   const [dialogMode, setDialogMode] = useState<ActionMode>('approve');
   // Geç dönen eski istek, yeni listeyi ezmesin.
   const requestRef = useRef(0);
@@ -66,13 +66,10 @@ export function Inbox() {
     [providers],
   );
 
-  const typeCounts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const item of items) {
-      if (item.type) map.set(item.type, (map.get(item.type) ?? 0) + 1);
-    }
-    if (typeFilter && !map.has(typeFilter)) map.set(typeFilter, 0);
-    return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0], 'tr'));
+  const types = useMemo(() => {
+    const set = new Set(items.map((item) => item.type).filter((type): type is string => !!type));
+    if (typeFilter) set.add(typeFilter);
+    return [...set].sort((a, b) => a.localeCompare(b, 'tr'));
   }, [items, typeFilter]);
 
   const filteredItems = useMemo(() => {
@@ -239,187 +236,134 @@ export function Inbox() {
   const canApprove = selectedItem?.actions.includes('approve') ?? false;
   const canReject = selectedItem?.actions.includes('reject') ?? false;
   const selectedDays = getWaitingDays(selectedItem?.createdAt);
-  const activeFilterCount = [
-    providerFilter !== '',
-    typeFilter !== '',
-    customerFilter.trim() !== '',
-    ticketNumberFilter.trim() !== '',
-    search.trim() !== '',
-  ].filter(Boolean).length;
+  const filterCount = [providerFilter, typeFilter, customerFilter.trim(), ticketNumberFilter.trim()]
+    .filter(Boolean).length;
 
-  const statusLabel = t(`inbox.${status}`);
+  const age = (days: number) =>
+    days === 0 ? t('common.today') : t('common.daysWaiting', { days });
+
+  const facts: [string, string | null | undefined][] = selectedItem
+    ? [
+        [t('detail.requester'), selectedItem.requester],
+        [t('detail.approver'), selectedItem.approver],
+        [t('detail.customer'), selectedItem.company],
+        [t('detail.created'), selectedItem.createdAt && formatDateTime(selectedItem.createdAt)],
+        [t('detail.requestNo'), selectedItem.attributes.requestNo ?? selectedItem.referenceNo],
+        [t('detail.ticketNo'), selectedItem.attributes.ticketNo],
+      ]
+    : [];
 
   return (
-    <>
-      <div className="apr-control-card">
-        <div className="apr-control-card__top">
-          <div className="apr-control-card__intro">
-            <div className="apr-control-card__icon" aria-hidden>
-              <Icon name="workflow" size={18} />
-            </div>
-            <div>
-              <h1 className="apr-control-card__title">{t('inbox.title')}</h1>
-              <p className="apr-control-card__subtitle">{t('inbox.sourceModules')}</p>
-            </div>
-          </div>
+    <div className="apr-page">
+      <header className="apr-top">
+        <h1>{t('inbox.title')}</h1>
 
-          <div className="apr-status-tabs" role="group" aria-label={t('inbox.title')}>
-            {STATUS_TABS.map((tab) => {
-              const count = counts[tab.status] ?? 0;
-              const active = status === tab.status;
-              return (
-                <button
-                  key={tab.status}
-                  type="button"
-                  className={`apr-status-tab apr-status-tab--${tab.status}${active ? ' is-active' : ''}`}
-                  aria-pressed={active}
-                  onClick={() => handleStatusChange(tab.status)}
-                >
-                  <Icon name={tab.icon} size={14} />
-                  <span>{t(tab.labelKey)}</span>
-                  {count > 0 && <span className="apr-status-tab__count">{count}</span>}
-                </button>
-              );
-            })}
+        <nav className="apr-tabs" aria-label={t('detail.status')}>
+          {STATUS_TABS.map((tab) => (
             <button
+              key={tab.status}
               type="button"
-              className="apr-icon-btn"
-              onClick={handleRefresh}
-              aria-label={t('common.refresh')}
-              title={t('common.refresh')}
+              className={`apr-tab${status === tab.status ? ' is-active' : ''}`}
+              aria-pressed={status === tab.status}
+              onClick={() => handleStatusChange(tab.status)}
             >
-              <Icon name="refresh" size={15} />
+              {t(tab.labelKey)}
+              {tab.status === 'pending' && (counts.pending ?? 0) > 0 && (
+                <span className="apr-count">{counts.pending}</span>
+              )}
             </button>
-          </div>
+          ))}
+        </nav>
+
+        <div className="apr-tools">
+          <label className="apr-search">
+            <Icon name="search" size={15} />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t('common.search')}
+              aria-label={t('common.search')}
+            />
+          </label>
+          <button
+            type="button"
+            className={`apr-icon-btn${filtersOpen || filterCount > 0 ? ' is-active' : ''}`}
+            onClick={() => setFiltersOpen((open) => !open)}
+            aria-expanded={filtersOpen}
+            aria-label={t('inbox.filters')}
+            title={t('inbox.filters')}
+          >
+            <Icon name="filter" size={15} />
+            {filterCount > 0 && <span className="apr-count">{filterCount}</span>}
+          </button>
+          <button
+            type="button"
+            className="apr-icon-btn"
+            onClick={handleRefresh}
+            aria-label={t('common.refresh')}
+            title={t('common.refresh')}
+          >
+            <Icon name="refresh" size={15} />
+          </button>
         </div>
+      </header>
 
-        <div className="apr-filter-grid">
-          <label className="apr-field-block">
-            <span>
-              <Icon name="layers" size={12} />
-              {t('inbox.source')}
-            </span>
-            <select
-              className="apr-select"
-              value={providerFilter}
-              onChange={(e) => handleProviderChange(e.target.value)}
-              aria-label={t('inbox.source')}
-            >
-              <option value="">{t('inbox.allSources')}</option>
-              {providers.map((provider) => (
-                <option key={provider.key} value={provider.key}>
-                  {provider.name}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="apr-field-block">
-            <span>
-              <Icon name="building" size={12} />
-              {t('inbox.customer')}
-            </span>
-            <input
-              className="apr-input"
-              value={customerFilter}
-              onChange={(e) => setCustomerFilter(e.target.value)}
-              placeholder={t('inbox.customerPlaceholder')}
-              aria-label={t('inbox.customer')}
-            />
-          </label>
-
-          <label className="apr-field-block">
-            <span>
-              <Icon name="hash" size={12} />
-              {t('inbox.ticketNumber')}
-            </span>
-            <input
-              className="apr-input"
-              inputMode="numeric"
-              value={ticketNumberFilter}
-              onChange={(e) => setTicketNumberFilter(e.target.value)}
-              placeholder={t('inbox.ticketNumberPlaceholder')}
-              aria-label={t('inbox.ticketNumber')}
-            />
-          </label>
-
-          <label className="apr-field-block apr-field-block--grow">
-            <span>
-              <Icon name="search" size={12} />
-              {t('common.search')}
-            </span>
-            <div className="apr-search">
-              <Icon name="search" size={15} />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={t('common.search')}
-                aria-label={t('common.search')}
-              />
-            </div>
-          </label>
-
-          {activeFilterCount > 0 && (
-            <button
-              type="button"
-              className="apr-btn apr-btn--ghost apr-clear-filters"
-              onClick={handleClearFilters}
-            >
-              <Icon name="close" size={14} />
+      {filtersOpen && (
+        <div className="apr-filters">
+          <select
+            value={providerFilter}
+            onChange={(e) => handleProviderChange(e.target.value)}
+            aria-label={t('inbox.source')}
+          >
+            <option value="">{t('inbox.allSources')}</option>
+            {providers.map((provider) => (
+              <option key={provider.key} value={provider.key}>
+                {provider.name}
+              </option>
+            ))}
+          </select>
+          <select
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value)}
+            aria-label={t('inbox.processKind')}
+          >
+            <option value="">{t('inbox.allTypes')}</option>
+            {types.map((type) => (
+              <option key={type} value={type}>
+                {type}
+              </option>
+            ))}
+          </select>
+          <input
+            value={customerFilter}
+            onChange={(e) => setCustomerFilter(e.target.value)}
+            placeholder={t('inbox.customer')}
+            aria-label={t('inbox.customer')}
+          />
+          <input
+            inputMode="numeric"
+            value={ticketNumberFilter}
+            onChange={(e) => setTicketNumberFilter(e.target.value)}
+            placeholder={t('inbox.ticketNumber')}
+            aria-label={t('inbox.ticketNumber')}
+          />
+          {filterCount > 0 && (
+            <button type="button" className="apr-link" onClick={handleClearFilters}>
               {t('common.clearFilters')}
             </button>
           )}
         </div>
-
-        <div className="apr-kind-rail" role="group" aria-label={t('inbox.processKind')}>
-          <span className="apr-kind-rail__label">
-            <Icon name="filter" size={13} />
-            {statusLabel}:
-          </span>
-          <button
-            type="button"
-            className={`apr-kind-chip${typeFilter === '' ? ' is-active' : ''}`}
-            aria-pressed={typeFilter === ''}
-            onClick={() => setTypeFilter('')}
-          >
-            {t('inbox.allKinds')}
-            <span className="apr-kind-chip__count">{items.length}</span>
-          </button>
-          {typeCounts.map(([type, count]) => (
-            <button
-              key={type}
-              type="button"
-              className={`apr-kind-chip apr-kind--generic${typeFilter === type ? ' is-active' : ''}`}
-              aria-pressed={typeFilter === type}
-              onClick={() => setTypeFilter(type)}
-            >
-              <Icon name="workflow" size={12} />
-              {type}
-              <span className="apr-kind-chip__count">{count}</span>
-            </button>
-          ))}
-        </div>
-      </div>
+      )}
 
       {failed.length > 0 && (
-        <div className="apr-msp-banner apr-msp-banner--inline" role="alert">
-          <Icon name="shield" size={15} />
-          <strong>{t('inbox.sourceFailed')}</strong>
-          <span>{failed.map((r) => `${r.name}: ${r.error}`).join(' · ')}</span>
+        <div className="apr-notice" role="alert">
+          {t('inbox.sourceFailed')}: {failed.map((r) => `${r.name} (${r.error})`).join(', ')}
         </div>
       )}
 
-      <div className="apr-split">
+      <div className={`apr-split${detailOpen ? ' is-detail' : ''}`}>
         <aside className="apr-list-panel">
-          <div className="apr-list-panel__header">
-            <span>
-              {statusLabel}
-              {' · '}
-              {t('inbox.subtitle', { count: filteredItems.length })}
-            </span>
-          </div>
-
           <div className="apr-list">
             {loading ? (
               <Spinner />
@@ -428,62 +372,37 @@ export function Inbox() {
             ) : (
               filteredItems.map((item) => {
                 const key = taskKey(item);
-                const requester = item.requester || '—';
                 const days = getWaitingDays(item.createdAt);
                 return (
                   <button
                     key={key}
                     type="button"
                     className={`apr-list-item${selectedKey === key ? ' is-selected' : ''}`}
-                    onClick={() => setSelectedKey(key)}
+                    onClick={() => {
+                      setSelectedKey(key);
+                      setDetailOpen(true);
+                    }}
                     aria-pressed={selectedKey === key}
                   >
-                    <div className="apr-list-item__top">
-                      <span className="apr-kind-badge apr-kind--generic">
-                        <span className="apr-kind-badge__dot" aria-hidden />
-                        {item.type ?? providerName(item.provider)}
+                    <span className="apr-avatar" aria-hidden>
+                      {getInitials(item.requester)}
+                    </span>
+                    <span className="apr-list-item__main">
+                      <span className="apr-list-item__title">{item.title}</span>
+                      <span className="apr-list-item__sub">
+                        {[item.requester, item.type ?? providerName(item.provider)]
+                          .filter(Boolean)
+                          .join(' · ')}
                       </span>
-                      <StatusTag status={item.status} />
-                    </div>
-
-                    <div className="apr-list-item__title">{truncate(item.title)}</div>
-
-                    <div className="apr-list-item__ids">
-                      {item.referenceNo && <span className="apr-mono-chip">#{item.referenceNo}</span>}
-                      <span className="apr-mono-chip apr-mono-chip--muted">
-                        {providerName(item.provider)}
-                      </span>
-                      {isMsp(item.attributes) && (
-                        <span className="apr-msp-pill">
-                          <Icon name="shield" size={11} />
-                          MSP
+                    </span>
+                    <span className="apr-list-item__side">
+                      {days !== null && (
+                        <span className={days >= 7 && status === 'pending' ? 'is-late' : undefined}>
+                          {age(days)}
                         </span>
                       )}
-                    </div>
-
-                    <div className="apr-list-item__meta">
-                      <span>
-                        <span className="apr-avatar apr-avatar--xs" aria-hidden>
-                          {getInitials(requester)}
-                        </span>
-                        {requester}
-                      </span>
-                      {item.company && (
-                        <span>
-                          <Icon name="building" size={12} />
-                          {item.company}
-                        </span>
-                      )}
-                      <span>
-                        <Icon name="clock" size={12} />
-                        {formatDateTime(item.createdAt ?? undefined)}
-                      </span>
-                      {days !== null && status === 'pending' && (
-                        <span className={`apr-wait-badge ${getWaitingDaysToneClass(days)}`}>
-                          {days === 0 ? t('common.today') : t('common.daysWaiting', { days })}
-                        </span>
-                      )}
-                    </div>
+                      {isMsp(item.attributes) && <span className="apr-pill">MSP</span>}
+                    </span>
                   </button>
                 );
               })
@@ -494,23 +413,23 @@ export function Inbox() {
             <div className="apr-pagination">
               <button
                 type="button"
-                className="apr-btn apr-btn--ghost"
+                className="apr-icon-btn"
                 disabled={page === 0 || loading}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
+                aria-label={t('common.prev')}
               >
                 <Icon name="chevronLeft" size={14} />
-                {t('common.prev')}
               </button>
-              <span className="apr-pagination__info">
+              <span>
                 {page + 1} / {pageCount}
               </span>
               <button
                 type="button"
-                className="apr-btn apr-btn--ghost"
+                className="apr-icon-btn"
                 disabled={page >= pageCount - 1 || loading}
                 onClick={() => setPage((p) => p + 1)}
+                aria-label={t('common.next')}
               >
-                {t('common.next')}
                 <Icon name="chevronRight" size={14} />
               </button>
             </div>
@@ -519,114 +438,59 @@ export function Inbox() {
 
         <section className="apr-detail-panel">
           {!selectedItem ? (
-            <div className="apr-detail-empty">
-              <Icon name="inbox" />
-              <p>{t('common.selectItem')}</p>
-            </div>
+            <EmptyState message={t('common.selectItem')} />
           ) : (
-            <div className="apr-detail">
-              <header className="apr-detail__header">
-                <div className="apr-detail__header-main">
-                  <div className="apr-detail__badges">
-                    <span className="apr-kind-badge apr-kind--generic">
-                      <span className="apr-kind-badge__dot" aria-hidden />
-                      {providerName(selectedItem.provider)}
-                    </span>
-                    <StatusTag status={selectedItem.status} />
-                    {selectedDays !== null && (
-                      <span className={`apr-wait-badge ${getWaitingDaysToneClass(selectedDays)}`}>
-                        <Icon name="clock" size={12} />
-                        {selectedDays === 0
-                          ? t('common.today')
-                          : t('common.daysWaiting', { days: selectedDays })}
-                      </span>
-                    )}
-                  </div>
-                  <h2>{truncate(selectedItem.title)}</h2>
-                  <div className="apr-detail__header-sub">
-                    {[selectedItem.type, selectedItem.step].filter(Boolean).join(' · ')}
-                  </div>
-                </div>
-                <div className="apr-detail__header-people">
-                  <div className="apr-person">
-                    <span className="apr-avatar" aria-hidden>
-                      {getInitials(selectedItem.requester)}
-                    </span>
-                    <div>
-                      <div className="apr-person__label">{t('detail.requester')}</div>
-                      <div className="apr-person__name">{selectedItem.requester ?? '—'}</div>
-                    </div>
-                  </div>
-                  <div className="apr-person">
-                    <span className="apr-avatar apr-avatar--accent" aria-hidden>
-                      {getInitials(selectedItem.approver)}
-                    </span>
-                    <div>
-                      <div className="apr-person__label">{t('detail.approver')}</div>
-                      <div className="apr-person__name">{selectedItem.approver ?? '—'}</div>
-                    </div>
-                  </div>
-                </div>
-              </header>
+            <>
+              <div className="apr-detail">
+                <button type="button" className="apr-link apr-back" onClick={() => setDetailOpen(false)}>
+                  <Icon name="chevronLeft" size={14} />
+                  {t('common.back')}
+                </button>
 
-              {isMsp(selectedItem.attributes) && (
-                <div className="apr-msp-banner apr-msp-banner--inline" role="status">
-                  <Icon name="shield" size={15} />
-                  <strong>{t('dialog.mspBanner')}</strong>
-                  {selectedItem.company && <span>{selectedItem.company}</span>}
-                  {selectedItem.attributes.mspClientId && (
-                    <code>Client ID: {selectedItem.attributes.mspClientId}</code>
+                <div className="apr-detail__crumbs">
+                  {[providerName(selectedItem.provider), selectedItem.type, selectedItem.step]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </div>
+                <h2>{selectedItem.title}</h2>
+                <div className="apr-detail__state">
+                  <StatusTag status={selectedItem.status} />
+                  {selectedDays !== null && selectedItem.status === 'pending' && (
+                    <span>{age(selectedDays)}</span>
                   )}
                 </div>
-              )}
 
-              <div className="apr-detail__body">
-                <div className="apr-card">
-                  <div className="apr-card__title">{t('detail.summary')}</div>
-                  <div className="apr-card__body">
-                    <DetailRow label={t('detail.requestNo')}>
-                      {selectedItem.attributes.requestNo ?? selectedItem.referenceNo ?? '—'}
-                    </DetailRow>
-                    {selectedItem.attributes.ticketNo && (
-                      <DetailRow label={t('detail.ticketNo')}>
-                        #{selectedItem.attributes.ticketNo}
-                      </DetailRow>
-                    )}
-                    <DetailRow label={t('inbox.source')}>
-                      {providerName(selectedItem.provider)}
-                    </DetailRow>
-                    <DetailRow label={t('detail.process')}>{selectedItem.type ?? '—'}</DetailRow>
-                    <DetailRow label={t('detail.step')}>{selectedItem.step ?? '—'}</DetailRow>
-                    {selectedItem.company && (
-                      <DetailRow label={t('detail.customer')}>{selectedItem.company}</DetailRow>
-                    )}
-                    <DetailRow label={t('detail.created')}>
-                      {formatDateTime(selectedItem.createdAt ?? undefined)}
-                    </DetailRow>
-                    {selectedItem.description && (
-                      <DetailRow label={t('detail.info')}>{selectedItem.description}</DetailRow>
-                    )}
+                {isMsp(selectedItem.attributes) && (
+                  <div className="apr-notice">
+                    <strong>{t('dialog.mspBanner')}</strong>
+                    {[selectedItem.company, selectedItem.attributes.mspClientId].filter(Boolean).join(' · ')}
                   </div>
-                </div>
+                )}
 
-                <div className="apr-card apr-history-card">
-                  <div className="apr-card__title">{t('inbox.history')}</div>
-                  <div className="apr-card__body">
-                    <ApprovalHistory task={selectedItem} />
-                  </div>
-                </div>
+                {selectedItem.description && selectedItem.description !== selectedItem.title && (
+                  <p className="apr-detail__text">{selectedItem.description}</p>
+                )}
+
+                <dl className="apr-facts">
+                  {facts
+                    .filter(([, value]) => value)
+                    .map(([label, value]) => (
+                      <div key={label}>
+                        <dt>{label}</dt>
+                        <dd>{value}</dd>
+                      </div>
+                    ))}
+                </dl>
+
+                <h3>{t('inbox.history')}</h3>
+                <ApprovalHistory task={selectedItem} />
               </div>
 
               <footer className="apr-detail__footer">
-                <button
-                  type="button"
-                  className="apr-btn"
-                  onClick={() => void handleOpenSourceDetail()}
-                >
+                <button type="button" className="apr-link" onClick={() => void handleOpenSourceDetail()}>
                   <Icon name="external" size={14} />
                   {t('inbox.openDetail')}
                 </button>
-                {(canApprove || canReject) && <span className="apr-footer-spacer" />}
                 {canReject && (
                   <button
                     type="button"
@@ -634,7 +498,6 @@ export function Inbox() {
                     onClick={() => openActionDialog('reject')}
                     disabled={actionLoading}
                   >
-                    <Icon name="close" size={14} />
                     {t('common.reject')}
                   </button>
                 )}
@@ -650,7 +513,7 @@ export function Inbox() {
                   </button>
                 )}
               </footer>
-            </div>
+            </>
           )}
         </section>
       </div>
@@ -663,6 +526,6 @@ export function Inbox() {
         onClose={() => setDialogOpen(false)}
         onConfirm={(note, manDay) => void handleAction(note, manDay)}
       />
-    </>
+    </div>
   );
 }

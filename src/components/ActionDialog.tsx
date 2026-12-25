@@ -1,13 +1,6 @@
 import { useEffect, useState, type KeyboardEvent } from 'react';
-import { Icon } from './Icon';
-import { formatDateTime, t } from '../i18n';
-import {
-  getInitials,
-  getWaitingDays,
-  getWaitingDaysToneClass,
-  isMsp,
-  truncate,
-} from '../lib/taskFormat';
+import { t } from '../i18n';
+import { isMsp } from '../lib/taskFormat';
 import type { ApprovalTask } from '../services/types';
 
 export type ActionMode = 'approve' | 'reject';
@@ -42,10 +35,6 @@ export const ActionDialog = ({
   if (!open) return null;
 
   const isApprove = mode === 'approve';
-  const waitingDays = getWaitingDays(item?.createdAt);
-  const requester = item?.requester || '—';
-  const company = item?.company || '';
-  const mspClientId = item?.attributes.mspClientId || '';
   const msp = item ? isMsp(item.attributes) : false;
   const title = isApprove ? t('dialog.approveTitle') : t('dialog.rejectTitle');
   const confirmClass = isApprove ? 'apr-btn--success' : 'apr-btn--danger';
@@ -80,76 +69,18 @@ export const ActionDialog = ({
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="apr-dialog__header">
-          <div className={`apr-dialog__icon ${isApprove ? 'is-approve' : 'is-reject'}`}>
-            <Icon name={isApprove ? 'check' : 'close'} size={18} />
-          </div>
-          <div className="apr-dialog__header-text">
-            <div className="apr-dialog__title-row">
-              <h2 id="apr-action-dialog-title">{title}</h2>
-              {item?.type && (
-                <span className="apr-kind-badge apr-kind--generic">
-                  <span className="apr-kind-badge__dot" aria-hidden />
-                  {item.type}
-                </span>
-              )}
-            </div>
-            <p className="apr-dialog__hint">
-              {isApprove ? t('dialog.approveHint') : t('dialog.rejectHint')}
-            </p>
-          </div>
-        </div>
+        <h2 id="apr-action-dialog-title">{title}</h2>
+        {item && (
+          <p className="apr-dialog__record">
+            {[item.title, item.requester].filter(Boolean).join(' · ')}
+          </p>
+        )}
 
         <div className="apr-dialog__body">
-          {item && (
-            <div className="apr-dialog__context">
-              <div className="apr-dialog__context-top">
-                <div className="apr-dialog__chips">
-                  {item.referenceNo && <span className="apr-mono-chip">#{item.referenceNo}</span>}
-                  {item.step && <span className="apr-soft-chip">{item.step}</span>}
-                </div>
-                {waitingDays !== null && (
-                  <span className={`apr-wait-badge ${getWaitingDaysToneClass(waitingDays)}`}>
-                    <Icon name="clock" size={11} />
-                    {waitingDays === 0
-                      ? t('common.today')
-                      : t('common.daysWaiting', { days: waitingDays })}
-                  </span>
-                )}
-              </div>
-
-              <p className="apr-dialog__context-title">{truncate(item.title)}</p>
-              {item.description && (
-                <p className="apr-dialog__context-detail">{item.description}</p>
-              )}
-
-              <div className="apr-dialog__context-meta">
-                <span>
-                  <span className="apr-avatar apr-avatar--sm" aria-hidden>
-                    {getInitials(requester)}
-                  </span>
-                  {requester}
-                </span>
-                {company && (
-                  <span>
-                    <Icon name="building" size={13} />
-                    {company}
-                  </span>
-                )}
-                <span>
-                  <Icon name="calendar" size={13} />
-                  {formatDateTime(item.createdAt ?? undefined)}
-                </span>
-              </div>
-            </div>
-          )}
-
           {msp && (
-            <div className="apr-msp-banner" role="status">
-              <Icon name="shield" size={15} />
-              <strong>{t('dialog.mspBanner')}:</strong>
-              {company && <span>{company}</span>}
-              {mspClientId && <code>Client ID: {mspClientId}</code>}
+            <div className="apr-notice" role="status">
+              <strong>{t('dialog.mspBanner')}</strong>
+              {[item?.company, item?.attributes.mspClientId].filter(Boolean).join(' · ')}
             </div>
           )}
 
@@ -170,6 +101,10 @@ export const ActionDialog = ({
               />
             </div>
           )}
+
+          <p className="apr-dialog__hint">
+            {isApprove ? t('dialog.approveHint') : t('dialog.rejectHint')}
+          </p>
 
           <div className="apr-field">
             <label htmlFor="apr-action-note">
@@ -200,7 +135,6 @@ export const ActionDialog = ({
             onClick={handleConfirm}
             disabled={loading}
           >
-            <Icon name={isApprove ? 'check' : 'close'} size={14} />
             {isApprove ? t('common.confirm') : t('common.reject')}
           </button>
         </div>

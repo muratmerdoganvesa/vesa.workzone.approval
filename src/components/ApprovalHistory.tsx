@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Icon } from './Icon';
-import { DetailRow, EmptyState, getStatusLabel, getStatusTone, Spinner } from './ui';
+import { EmptyState, getStatusTone, Spinner, StatusTag } from './ui';
 import { formatDateTime, t } from '../i18n';
 import { fetchHistory } from '../services/approvalService';
 import type { ApprovalHistoryStep, ApprovalTask } from '../services/types';
@@ -33,36 +32,29 @@ export function ApprovalHistory({ task }: { task: ApprovalTask }) {
   if (items.length === 0) return <EmptyState message={t('history.empty')} />;
 
   return (
-    <div className="apr-timeline">
+    <ol className="apr-timeline">
       {items.map((item, index) => {
         const status = item.status ?? 'pending';
-        const tone = getStatusTone(status);
-
         return (
-          <div key={`${item.step}-${index}`} className="apr-timeline-item">
-            <div className="apr-timeline-item__dot">
-              <Icon name="check" size={12} />
+          <li key={`${item.step}-${index}`} className="apr-timeline-item">
+            <span className="apr-dot" style={{ background: getStatusTone(status).fg }} aria-hidden />
+            <div className="apr-timeline-item__title">
+              {item.step ?? t('history.step')}
+              <StatusTag status={status} />
             </div>
-            <div className="apr-timeline-item__content">
-              <div className="apr-timeline-item__title">{item.step ?? t('history.step')}</div>
-              <div className="apr-timeline-item__subtitle">
-                {t('history.sentTo')}: {item.approver ?? '—'}
-              </div>
-              <DetailRow label={t('history.actor')}>{item.actor ?? '—'}</DetailRow>
-              <DetailRow label={t('detail.status')}>
-                <span className="apr-tag" style={{ color: tone.fg, background: tone.bg }}>
-                  {getStatusLabel(status)}
-                </span>
-              </DetailRow>
-              <DetailRow label={t('history.sentDate')}>
-                {formatDateTime(item.date ?? undefined)}
-              </DetailRow>
-              {item.note && <DetailRow label={t('common.note')}>{item.note}</DetailRow>}
-              {item.manDay && <DetailRow label={t('common.manDay')}>{item.manDay}</DetailRow>}
+            <div className="apr-timeline-item__sub">
+              {[
+                item.actor ?? item.approver,
+                item.date && formatDateTime(item.date),
+                item.manDay && `${item.manDay} ${t('common.manDay')}`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </div>
-          </div>
+            {item.note && <div className="apr-timeline-item__note">{item.note}</div>}
+          </li>
         );
       })}
-    </div>
+    </ol>
   );
 }

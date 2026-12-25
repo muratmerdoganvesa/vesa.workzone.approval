@@ -15,11 +15,10 @@ Port: **8084** — Shell `modules-remote.json` içinde `approval` kaydı ile eş
 
 ## Özellikler
 
-- Durum sekmeleri: bekleyen / onaylanan / reddedilen / gönderilen
-- Kaynak filtresi ve sağlayıcının bildirdiği süreç tipi çipleri
-- Filtreler: müşteri, talep no, hızlı arama
-- Sol panel: onay listesi, bekleme süresi, MSP / müşteri bilgisi
-- Sağ panel: detay, kaynak uygulama bağlantısı, onay geçmişi, onay/red
+- Üst çubuk: durum sekmeleri, arama, filtreler (istendiğinde açılır), yenile
+- Sol: sade onay listesi; 7 günden uzun bekleyenler kırmızı
+- Sağ: detay, onay geçmişi, altta sabit onayla / reddet
+- Telefonda liste ve detay ayrı ekran olarak açılır
 - Yanıt vermeyen kaynak ekranda bildirilir; diğerleri listelenmeye devam eder
 
 ## Route
