@@ -283,6 +283,26 @@ h1, h2, h3, p { margin: 0; }
 .apr-field textarea { height: auto; padding-block: 0.6rem; resize: vertical; }
 .apr-dialog__footer { display: flex; justify-content: flex-end; gap: 0.75rem; }
 
+/* Sağlayıcı yönetimi */
+a { text-decoration: none; color: inherit; }
+.apr-top__action { margin-left: auto; height: 2.25rem; }
+.apr-form { display: flex; flex-direction: column; gap: 0.9rem; }
+.apr-form > * { width: 100%; flex-shrink: 0; }
+.apr-form h2, .apr-form h3 { margin: 0; }
+.apr-form h3 { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--apr-border); }
+.apr-form > .apr-btn { width: auto; align-self: flex-start; }
+.apr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.9rem; align-items: start; }
+.apr-field > span { font-size: 0.8rem; color: var(--apr-text-soft); }
+.apr-field small, .apr-hint { font-size: 0.75rem; color: var(--apr-text-soft); }
+.apr-field textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.8rem; }
+.apr-field select, .apr-field input, .apr-field textarea { width: 100%; }
+.apr-field textarea[aria-invalid="true"] { border-color: var(--apr-red); }
+.apr-check { display: flex; align-items: center; gap: 0.5rem; }
+.apr-preview { list-style: none; margin: 0; padding: 0; }
+.apr-preview li { display: flex; flex-direction: column; padding: 0.5rem 0; border-bottom: 1px solid var(--apr-border); }
+.apr-preview span { color: var(--apr-text-soft); font-size: 0.8rem; }
+.apr-error { margin-left: auto; color: var(--apr-red); }
+
 @media (max-width: 800px) {
   .apr-top { padding: 0.5rem 1rem 0; gap: 0.25rem 1rem; }
   .apr-tabs { order: 3; width: 100%; overflow-x: auto; gap: 1.25rem; }

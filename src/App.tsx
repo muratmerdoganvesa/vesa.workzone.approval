@@ -5,14 +5,15 @@ import { onLuigiInit } from './luigi';
 import { configureApiClient } from './services';
 import { ApprovalShell, routeFromHash, type ApprovalRoute } from './components/ApprovalShell';
 import { Inbox } from './pages/Inbox';
+import { Providers } from './pages/Providers';
 import type { ApprovalTheme } from './luigi';
 
 function applyTheme(theme: ApprovalTheme): void {
   document.documentElement.dataset.aprTheme = theme === 'sap_horizon_dark' ? 'dark' : 'light';
 }
 
-function RouteView() {
-  return <Inbox />;
+function RouteView({ route }: { route: ApprovalRoute }) {
+  return route === 'providers' ? <Providers /> : <Inbox />;
 }
 
 export function App() {
@@ -73,7 +74,7 @@ export function App() {
 
   return (
     <ApprovalShell route={route}>
-      <RouteView />
+      <RouteView route={route} />
     </ApprovalShell>
   );
 }

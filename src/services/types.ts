@@ -49,4 +49,34 @@ export interface ProviderSummary {
   key: string;
   name: string;
   enabled?: boolean;
+  /** Tam tanım yalnız yöneticiye döner. */
+  baseUrl?: string;
+}
+
+/** Formda düzenlenmeyen alanlar da (history, links, inputs...) aynen korunur. */
+export interface ProviderDefinition {
+  key: string;
+  name: string;
+  enabled: boolean;
+  baseUrl: string;
+  auth: { mode: 'userToken' | 'apiKey'; secretName?: string | null; header: string };
+  endpoints: {
+    list: string;
+    detail?: string | null;
+    decision: string;
+    history?: string | null;
+    links?: unknown[];
+  };
+  mapping: {
+    items: string;
+    total: string;
+    fields: Record<string, string>;
+    context: Record<string, string>;
+    statusMap: Record<string, string>;
+    statusQuery: Record<string, string>;
+    [other: string]: unknown;
+  };
+  decisionBody?: Record<string, unknown> | null;
+  decisionValues: Record<string, string>;
+  [other: string]: unknown;
 }

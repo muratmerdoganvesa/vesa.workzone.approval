@@ -142,7 +142,7 @@ export function Inbox() {
   useEffect(() => {
     void loadCounts();
     void fetchProviders()
-      .then((list) => setProviders(list.filter((p) => p.enabled !== false)))
+      .then(setProviders)
       .catch(() => setProviders([]));
   }, [loadCounts]);
 
@@ -306,6 +306,16 @@ export function Inbox() {
           >
             <Icon name="refresh" size={15} />
           </button>
+          {providers.some((p) => p.baseUrl !== undefined) && (
+            <a
+              className="apr-icon-btn"
+              href="#/approval/providers"
+              aria-label={t('providers.title')}
+              title={t('providers.title')}
+            >
+              <Icon name="layers" size={15} />
+            </a>
+          )}
         </div>
       </header>
 
@@ -317,7 +327,7 @@ export function Inbox() {
             aria-label={t('inbox.source')}
           >
             <option value="">{t('inbox.allSources')}</option>
-            {providers.map((provider) => (
+            {providers.filter((p) => p.enabled !== false).map((provider) => (
               <option key={provider.key} value={provider.key}>
                 {provider.name}
               </option>
